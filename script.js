@@ -1,5 +1,3 @@
-const { use } = require("react");
-
 const searchInput = document.getElementById("search");
 const searchBtn = document.getElementById("search-btn");
 const profileContainer = document.getElementById("profile-container");
@@ -22,128 +20,124 @@ const blogContainer = document.getElementById("blog-container");
 const twitterContainer = document.getElementById("twitter-container");
 const reposContainer = document.getElementById("repos-container");
 
-searchBtn.addEventListener("click",searchUser)
-searchInput.addEventListener("keypress",(e)=>{
-    if(e.key === "Enter") searchUser();
-})
+searchBtn.addEventListener("click", searchUser);
+searchInput.addEventListener("keypress", (e) => {
+  if (e.key === "Enter") searchUser();
+});
 
-async function searchUser(){
-    const username= searchInput.value.trim();
+async function searchUser() {
+  const username = searchInput.value.trim();
+  if (!username) return alert("Please enter a username");
 
-    if(!username) return alert("Please enter a username");
+  try {
+    profileContainer.classList.add("hidden");
+    errorContainer.classList.add("hidden");
 
-    try {
-        profileContainer.classList.add("hidden");
-        errorContainer.classList.add("hidden");
-        const respones = await fetch(`https://api.github.com/users/${uesrname}`);
-        if(!respones.ok) throw new Error("User not found");
-        const userData=await respones.json();
-        displayUserData(userData);
+    const response = await fetch(`https://api.github.com/users/${username}`);
+    if (!response.ok) throw new Error("User not found");
 
-        fetchRepositories(userData.repos_url);
-    } catch (error) {
-        showError()
-    }
-}
-function displayUserData(user){
-    avatar.src=user.avatar_url;
-    nameElement.textContent=user.name || user.login;
-    usernameElement.textContent=`@${user.login}`;
-    bioElement.textContent=user.bio || "No bio available";
-
-    locationElement.textContent=user.location || "Not specified";
-    joinedDateElement.textContent=formatDate(user.created_at) || "Not specified";
-
-    profileLink.href= user.html_url;
-    followers.textContent=user.followers;
-    following.textContent=user.following;
-    repos.textContent=user.public_repos;
-
-    if(use.company) companyElement.textContent=user.company;
-    else companyElement.textContent="Not specified";
-    if(user.blog){
-        blogElement.textContent=user.blog;
-        blogElement.href=user.blog.startWith("http") ? user.blog:`https://${user.blog}`
-    }else{
-        blogElement.textContent ="No website";
-        blogElement.href="#";
-    }
-
-    blogContainer.style.display="flex";
-    if(user.twitterContainer){
-        twitterElement.textContent=`@${user.twitter_username}`;
-        twitterElement.textContent=`https://twitter.com/${user.twitter_username}`;
-    }else{
-        twitterElement.textContent="No Twitter";
-        twitterElement.href="#";
-    }
-    twitterContainer.style.display="flex";
-    profileContainer.classList.remove("hidden")
-;}
-
-function formatDate(){
-    return new Date(dateString).toLocaleString("en-US",{
-        year: "numeric",
-        month: "short",
-        day:"numeric",
-    })
+    const userData = await response.json();
+    displayUserData(userData);
+    fetchRepositories(userData.repos_url);
+  } catch (error) {
+    showError();
+  }
 }
 
-function showError(){
-    profileContainer.classList.remove("hidden")
-    errorContainer.classList.remove("hidden")
+function displayUserData(user) {
+  avatar.src = user.avatar_url;
+  nameElement.textContent = user.name || user.login;
+  usernameElement.textContent = `@${user.login}`;
+  bioElement.textContent = user.bio || "No bio available";
+
+  locationElement.textContent = user.location || "Not specified";
+  joinedDateElement.textContent = formatDate(user.created_at);
+
+  profileLink.href = user.html_url;
+  followers.textContent = user.followers;
+  following.textContent = user.following;
+  repos.textContent = user.public_repos;
+
+  companyElement.textContent = user.company || "Not specified";
+
+  if (user.blog) {
+    blogElement.textContent = user.blog;
+    blogElement.href = user.blog.startsWith("http") ? user.blog : `https://${user.blog}`;
+  } else {
+    blogElement.textContent = "No website";
+    blogElement.href = "#";
+  }
+
+  if (user.twitter_username) {
+    twitterElement.textContent = `@${user.twitter_username}`;
+    twitterElement.href = `https://twitter.com/${user.twitter_username}`;
+  } else {
+    twitterElement.textContent = "No Twitter";
+    twitterElement.href = "#";
+  }
+
+  profileContainer.classList.remove("hidden");
 }
 
-async function fetchRepositories(){
-    reposContainer.innerHTML=`<div class="loading-repos">Loading repositories...</div>`;
-    try {
-        const respone=await fetch(reposUrl + "?per_page=6");
-        const repos=await respone.json()
-    } catch (error) {
-        reposContainer.innerHTML=`<div class="no-repos>${error.message}</div>`;
-    }
+function formatDate(dateString) {
+  return new Date(dateString).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 }
 
-function displayRepos(repos){
-    if(repos.length===0){
-        reposContainer.innerHTML=`<div class="no-repos>No repositories
-        found</div>`;
-        return;
-    }
-    reposContainer.innerHTML="";
+function showError() {
+  profileContainer.classList.add("hidden");
+  errorContainer.classList.remove("hidden");
+}
 
-    repos.forEach(element => {
-        const repoCard= document.createElement("div");
-        repoCard.className="repo-card";
+async function fetchRepositories(reposUrl) {
+  reposContainer.innerHTML = `<div class="loading-repos">Loading repositories...</div>`;
+  try {
+    const response = await fetch(`${reposUrl}?per_page=6`);
+    const repos = await response.json();
+    displayRepos(repos);
+  } catch (error) {
+    reposContainer.innerHTML = `<div class="no-repos">${error.message}</div>`;
+  }
+}
 
-        const updatedAt= formatDate(repo.updated_at);
-        repoCard.innerHTML = `
-        <a href="${repo.html_url}" target="_blank" class="repo-name">
-            <i class="fas fa-code-branch"></i> ${repo.name}
-        </a>
-        <p class="repo-description">${repo.description || "No description available"}</p>
-        <div class="repo-meta">
-            ${
-            repo.language
-                ? `
-            <div class="repo-meta-item">
+function displayRepos(repos) {
+  if (repos.length === 0) {
+    reposContainer.innerHTML = `<div class="no-repos">No repositories found</div>`;
+    return;
+  }
+
+  reposContainer.innerHTML = "";
+  repos.forEach((repo) => {
+    const updatedAt = formatDate(repo.updated_at);
+    const repoCard = document.createElement("div");
+    repoCard.className = "repo-card";
+    repoCard.innerHTML = `
+      <a href="${repo.html_url}" target="_blank" class="repo-name">
+        <i class="fas fa-code-branch"></i> ${repo.name}
+      </a>
+      <p class="repo-description">${repo.description || "No description available"}</p>
+      <div class="repo-meta">
+        ${
+          repo.language
+            ? `<div class="repo-meta-item">
                 <i class="fas fa-circle"></i> ${repo.language}
-            </div>
-            `
-                : ""
-            }
-            <div class="repo-meta-item">
-            <i class="fas fa-star"></i> ${repo.stargazers_count}
-            </div>
-            <div class="repo-meta-item">
-            <i class="fas fa-code-fork"></i> ${repo.forks_count}
-            </div>
-            <div class="repo-meta-item">
-            <i class="fas fa-history"></i> ${updatedAt}
-            </div>
+              </div>`
+            : ""
+        }
+        <div class="repo-meta-item">
+          <i class="fas fa-star"></i> ${repo.stargazers_count}
         </div>
-        `;
-        reposContainer.appendChild(repoCard)
-    });
-
+        <div class="repo-meta-item">
+          <i class="fas fa-code-fork"></i> ${repo.forks_count}
+        </div>
+        <div class="repo-meta-item">
+          <i class="fas fa-history"></i> ${updatedAt}
+        </div>
+      </div>
+    `;
+    reposContainer.appendChild(repoCard);
+  });
 }
